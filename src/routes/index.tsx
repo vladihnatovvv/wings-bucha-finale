@@ -106,8 +106,16 @@ function Index() {
       />
       <Header />
       <main>
-        <Hero content={sections.hero} videoUrl={settings.heroVideoUrl} posterUrl={settings.heroPosterUrl} />
-        <ScrollVideo videoUrl={settings.scrollMediaVideoUrl} posterUrl={settings.scrollPosterUrl} sound={settings.scrollMediaSound} />
+        <Hero
+          content={sections.hero}
+          videoUrl={settings.heroVideoUrl}
+          posterUrl={settings.heroPosterUrl}
+        />
+        <ScrollVideo
+          videoUrl={settings.scrollMediaVideoUrl}
+          posterUrl={settings.scrollPosterUrl}
+          sound={settings.scrollMediaSound}
+        />
         <Marquee items={sections.marquee} />
         <About content={sections.about} />
         <LazyOnView anchorId="houses" minHeight="70vh">
@@ -359,7 +367,9 @@ function Hero({
                 key={heroVideo}
                 ref={videoRef}
                 src={heroVideo}
-                poster={(hasValue(posterUrl) ? posterUrl.trim() : "") || customImage || heroHouseMedium}
+                poster={
+                  (hasValue(posterUrl) ? posterUrl.trim() : "") || customImage || heroHouseMedium
+                }
                 autoPlay
                 muted
                 loop
@@ -465,7 +475,7 @@ function HeroStat({ value, label, italic }: { value: string; label: string; ital
   );
 }
 
-/* ───────── SCROLL MEDIA ───────── */
+/* ───────── VIDEO ───────── */
 function ScrollVideo({
   videoUrl,
   posterUrl,
@@ -479,12 +489,8 @@ function ScrollVideo({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [loadVideo, setLoadVideo] = useState(false);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-
-  // Expand from small card to fullscreen during first ~50% of scroll, then hold fullscreen
-  const width = useTransform(scrollYProgress, [0, 0.5], ["32%", "100%"]);
-  const height = useTransform(scrollYProgress, [0, 0.5], ["38vh", "100vh"]);
-  const radius = useTransform(scrollYProgress, [0, 0.5], [32, 0]);
+  const [inView, setInView] = useState(false);
+  const mutedByUser = useRef(false);
   const activeVideo = videoUrl.trim();
 
   useEffect(() => {
@@ -503,11 +509,33 @@ function ScrollVideo({
     return () => observer.disconnect();
   }, [loadVideo]);
 
+  // Playback starts once half of the video is on screen and pauses when less of it is visible.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.intersectionRatio >= 0.5),
+      { threshold: 0.5 },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [activeVideo]);
+
   // Try to play with sound; browsers block it before a user gesture, so fall back to muted
   // and unmute on the first interaction.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !loadVideo || !sound) return;
+    if (!video || !loadVideo) return;
+    if (!inView) {
+      video.pause();
+      return;
+    }
+    if (!sound || mutedByUser.current) {
+      video.muted = true;
+      setMuted(true);
+      video.play().catch(() => {});
+      return;
+    }
     let cleanup = () => {};
     video.muted = false;
     video.play().then(
@@ -515,11 +543,19 @@ function ScrollVideo({
       () => {
         video.muted = true;
         video.play().catch(() => {});
-        const unlock = () => {
+        const unlock = (event: Event) => {
+          // The sound button toggles by itself; unmuting here too would flip it straight back.
+          if (event.target instanceof Element && event.target.closest("[data-sound-toggle]")) {
+            cleanup();
+            return;
+          }
           video.muted = false;
-          video.play().then(() => setMuted(false), () => {
-            video.muted = true;
-          });
+          video.play().then(
+            () => setMuted(false),
+            () => {
+              video.muted = true;
+            },
+          );
           cleanup();
         };
         const events = ["pointerdown", "keydown", "touchstart"] as const;
@@ -528,54 +564,50 @@ function ScrollVideo({
       },
     );
     return () => cleanup();
-  }, [loadVideo, sound, activeVideo]);
+  }, [inView, loadVideo, sound, activeVideo]);
 
   const toggleMute = () => {
     const video = videoRef.current;
     if (!video) return;
     video.muted = !video.muted;
+    mutedByUser.current = video.muted;
     setMuted(video.muted);
   };
 
   return (
-    <section ref={ref} className="relative h-[300vh] bg-background md:h-[500vh]">
-      <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden bg-background">
-        <motion.div
-          style={{ width, height, borderRadius: radius }}
-          className="relative overflow-hidden shadow-[0_40px_120px_-30px_rgba(0,0,0,0.45)] will-change-[width,height]"
-        >
-          {activeVideo ? (
-            <video
-              ref={videoRef}
-              src={loadVideo ? activeVideo : undefined}
-              poster={loadVideo ? posterUrl?.trim() || heroPoster : undefined}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="none"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <motion.img
-              src={heroHouse}
-              alt="Wings Bucha — відео-блок котеджного містечка"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          )}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-          {activeVideo && sound && (
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={muted ? "Увімкнути звук" : "Вимкнути звук"}
-              className="absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-transform hover:scale-110"
-            >
-              {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
-          )}
-        </motion.div>
+    <section ref={ref} className="container-x py-12 md:py-20">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[2rem] shadow-card">
+        {activeVideo ? (
+          <video
+            ref={videoRef}
+            src={loadVideo ? activeVideo : undefined}
+            poster={loadVideo ? posterUrl?.trim() || heroPoster : undefined}
+            muted
+            loop
+            playsInline
+            preload="auto"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <img
+            src={heroHouse}
+            alt="Wings Bucha — відео-блок котеджного містечка"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+        {activeVideo && sound && (
+          <button
+            type="button"
+            data-sound-toggle
+            onClick={toggleMute}
+            aria-label={muted ? "Увімкнути звук" : "Вимкнути звук"}
+            className="absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-transform hover:scale-110"
+          >
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </button>
+        )}
       </div>
     </section>
   );
