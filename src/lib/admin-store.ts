@@ -94,6 +94,16 @@ export type HeroSection = {
   creditBadge: string;
 };
 
+/** Names of the menu items in the header. An empty name removes the item from the menu. */
+export type HeaderSection = {
+  houses: string;
+  financing: string;
+  calculator: string;
+  location: string;
+  docs: string;
+  contact: string;
+};
+
 export type FooterSection = {
   about: string;
   developerTitle: string;
@@ -103,6 +113,7 @@ export type FooterSection = {
 };
 
 export type SiteSections = {
+  header: HeaderSection;
   hero: HeroSection;
   footer: FooterSection;
   marquee: string[];
@@ -233,6 +244,14 @@ export const DEFAULT_CONSTRUCTION_UPDATES: ConstructionUpdate[] = [
 ];
 
 export const DEFAULT_SITE_SECTIONS: SiteSections = {
+  header: {
+    houses: "Будинки",
+    financing: "єОселя",
+    calculator: "Калькулятор",
+    location: "Локація",
+    docs: "Документи",
+    contact: "Контакти",
+  },
   hero: {
     topLeft: "Котеджне містечко — Буча · Лісова 28",
     topStatus: "Старт продажів · І черга",
@@ -386,6 +405,10 @@ export function mergeSections(
 ): SiteSections {
   if (!saved) return defaults;
   return {
+    header: {
+      ...defaults.header,
+      ...(saved.header || {}),
+    },
     hero: {
       ...defaults.hero,
       ...(saved.hero || {}),

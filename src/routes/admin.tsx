@@ -1336,8 +1336,16 @@ function SectionsAdmin({ onNotice }: { onNotice: (message: string) => void }) {
     () => settings.sections ?? DEFAULT_SITE_SECTIONS,
   );
   const [subTab, setSubTab] = useState<
-    "hero" | "about" | "marquee" | "masterplan" | "financing" | "location" | "contactCta" | "footer"
-  >("hero");
+    | "header"
+    | "hero"
+    | "about"
+    | "marquee"
+    | "masterplan"
+    | "financing"
+    | "location"
+    | "contactCta"
+    | "footer"
+  >("header");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -1403,6 +1411,10 @@ function SectionsAdmin({ onNotice }: { onNotice: (message: string) => void }) {
     setSections((prev) => ({ ...prev, hero: { ...prev.hero, ...patch } }));
   }
 
+  function setHeader(patch: Partial<SiteSections["header"]>) {
+    setSections((prev) => ({ ...prev, header: { ...prev.header, ...patch } }));
+  }
+
   function setFooter(patch: Partial<SiteSections["footer"]>) {
     setSections((prev) => ({ ...prev, footer: { ...prev.footer, ...patch } }));
   }
@@ -1416,7 +1428,17 @@ function SectionsAdmin({ onNotice }: { onNotice: (message: string) => void }) {
     setHero({ stats: next });
   }
 
+  const headerFields = [
+    { id: "houses", label: "Пункт «Будинки»" },
+    { id: "financing", label: "Пункт «єОселя»" },
+    { id: "calculator", label: "Пункт «Калькулятор»" },
+    { id: "location", label: "Пункт «Локація»" },
+    { id: "docs", label: "Пункт «Документи»" },
+    { id: "contact", label: "Пункт «Контакти»" },
+  ] as const;
+
   const subTabs = [
+    { id: "header", label: "Меню (Header)" },
     { id: "hero", label: "Головний екран (Hero)" },
     { id: "about", label: "Про містечко" },
     { id: "marquee", label: "Рядок переваг (Тікер)" },
@@ -1468,6 +1490,26 @@ function SectionsAdmin({ onNotice }: { onNotice: (message: string) => void }) {
       </div>
 
       <div className="mt-6">
+        {/* HEADER */}
+        {subTab === "header" && (
+          <div className="grid gap-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              {headerFields.map((field) => (
+                <TextField
+                  key={field.id}
+                  label={field.label}
+                  value={sections.header[field.id]}
+                  onChange={(val) => setHeader({ [field.id]: val })}
+                />
+              ))}
+            </div>
+            <div className="rounded-lg border border-border/80 bg-secondary/20 p-4 text-xs text-muted-foreground">
+              💡 Порожня назва прибирає пункт із меню. «Будинки» та «Документи» також не
+              показуються, поки в них нічого не додано.
+            </div>
+          </div>
+        )}
+
         {/* HERO */}
         {subTab === "hero" && (
           <div className="grid gap-6">

@@ -1,28 +1,28 @@
 import { Link } from "@tanstack/react-router";
 import { Phone, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { DEFAULT_SITE_SECTIONS } from "@/lib/admin-store";
 import { useSiteContent } from "@/lib/site-content";
 import { siteAsset } from "@/lib/assets";
 import { hasValue } from "@/components/site/SocialLinks";
 
 const logo = siteAsset("images/logo-wings.webp");
 
-const nav = [
-  { to: "#houses", label: "Будинки" },
-  { to: "#financing", label: "єОселя" },
-  { to: "#calculator", label: "Калькулятор" },
-  { to: "#location", label: "Локація" },
-  { to: "#docs", label: "Документи" },
-  { to: "#contact", label: "Контакти" },
-];
+const nav = ["houses", "financing", "calculator", "location", "docs", "contact"] as const;
 
 export function Header() {
   const { contacts, houses, documents, settings } = useSiteContent();
   const [open, setOpen] = useState(false);
-  // Anchors of empty sections are not shown.
-  const visibleNav = nav.filter(
-    (n) => (n.to !== "#houses" || houses.length > 0) && (n.to !== "#docs" || documents.length > 0),
-  );
+  const labels = (settings.sections ?? DEFAULT_SITE_SECTIONS).header;
+  // Anchors of empty sections and items without a name are not shown.
+  const visibleNav = nav
+    .filter(
+      (id) =>
+        hasValue(labels[id]) &&
+        (id !== "houses" || houses.length > 0) &&
+        (id !== "docs" || documents.length > 0),
+    )
+    .map((id) => ({ to: `#${id}`, label: labels[id] }));
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
