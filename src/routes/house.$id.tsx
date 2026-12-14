@@ -24,6 +24,7 @@ import {
   type House,
   type UnitStatus,
 } from "@/lib/houses";
+import { absoluteUrl } from "@/lib/assets";
 import { getHouseByIdFn } from "@/lib/content.functions";
 import { houseTypeLabel, useSiteContent } from "@/lib/site-content";
 
@@ -44,8 +45,8 @@ export const Route = createFileRoute("/house/$id")({
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:image", content: h.img },
-        { name: "twitter:image", content: h.img },
+        { property: "og:image", content: absoluteUrl(h.img) },
+        { name: "twitter:image", content: absoluteUrl(h.img) },
       ],
     };
   },

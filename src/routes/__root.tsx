@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { absoluteUrl } from "@/lib/assets";
 import { readPublicContentFn } from "@/lib/content.functions";
 
 const META_PIXEL_ID = "1058761913721264";
@@ -120,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   staleTime: 30_000,
   head: ({ loaderData }) => {
     const brand = loaderData?.settings;
-    const ogImage = brand?.ogImageUrl?.trim() || "/og-image.jpg";
+    const ogImage = absoluteUrl(brand?.ogImageUrl?.trim() || "/og-image.jpg");
     const favicon = brand?.faviconUrl?.trim();
     return {
       meta: [

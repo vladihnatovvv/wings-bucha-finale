@@ -28,7 +28,7 @@ import { ContactForm } from "@/components/site/ContactForm";
 import { SocialLinks, hasValue } from "@/components/site/SocialLinks";
 import { Marked } from "@/components/site/Marked";
 import { Reveal, Parallax } from "@/components/site/Reveal";
-import { siteAsset } from "@/lib/assets";
+import { siteAsset, SITE_URL } from "@/lib/assets";
 import {
   DEFAULT_CONSTRUCTION_UPDATES,
   DEFAULT_SITE_SECTIONS,
@@ -65,8 +65,6 @@ const constructionFallback = new Map(
   DEFAULT_CONSTRUCTION_UPDATES.map((item) => [item.id, item.image]),
 );
 
-const HOME_CANONICAL_URL = "https://wingsbucha.com/";
-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -83,10 +81,10 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Дім серед сосен у Бучі. Еко-простір, преміальна архітектура, єОселя.",
       },
-      { property: "og:url", content: HOME_CANONICAL_URL },
+      { property: "og:url", content: SITE_URL },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: HOME_CANONICAL_URL }],
+    links: [{ rel: "canonical", href: SITE_URL }],
   }),
   component: Index,
 });
