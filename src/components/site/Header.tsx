@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Phone, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ComponentPropsWithoutRef } from "react";
 import { DEFAULT_SITE_SECTIONS } from "@/lib/admin-store";
 import { useSiteContent } from "@/lib/site-content";
 import { siteAsset } from "@/lib/assets";
@@ -9,6 +9,12 @@ import { hasValue } from "@/components/site/SocialLinks";
 const logo = siteAsset("images/logo-wings.webp");
 
 const nav = ["houses", "financing", "calculator", "location", "docs", "contact"] as const;
+
+// The sections live on the home page only, so other pages have to navigate there.
+function SectionLink({ id, ...props }: ComponentPropsWithoutRef<"a"> & { id: string }) {
+  const onHome = useLocation({ select: (location) => location.pathname === "/" });
+  return onHome ? <a {...props} href={`#${id}`} /> : <Link {...props} to="/" hash={id} />;
+}
 
 export function Header() {
   const { contacts, houses, documents, settings } = useSiteContent();
@@ -22,7 +28,7 @@ export function Header() {
         (id !== "houses" || houses.length > 0) &&
         (id !== "docs" || documents.length > 0),
     )
-    .map((id) => ({ to: `#${id}`, label: labels[id] }));
+    .map((id) => ({ id, label: labels[id] }));
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
@@ -43,19 +49,19 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="hidden items-center gap-7 whitespace-nowrap xl:flex">
           {visibleNav.map((n) => (
-            <a
-              key={n.to}
-              href={n.to}
+            <SectionLink
+              key={n.id}
+              id={n.id}
               className="text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
             >
               {n.label}
-            </a>
+            </SectionLink>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="ml-auto mr-4 hidden items-center gap-3 whitespace-nowrap md:flex xl:m-0">
           {hasValue(contacts.phoneDisplay) &&
             (hasValue(contacts.phoneHref) ? (
               <a
@@ -69,39 +75,39 @@ export function Header() {
                 <Phone className="h-4 w-4" /> {contacts.phoneDisplay}
               </span>
             ))}
-          <a
-            href="#contact"
+          <SectionLink
+            id="contact"
             className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:scale-[1.02]"
           >
             Записатись на огляд
-          </a>
+          </SectionLink>
         </div>
 
-        <button onClick={() => setOpen(!open)} className="lg:hidden" aria-label="Меню">
+        <button onClick={() => setOpen(!open)} className="xl:hidden" aria-label="Меню">
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background lg:hidden">
+        <div className="border-t border-border bg-background xl:hidden">
           <div className="container-x flex flex-col gap-1 py-4">
             {visibleNav.map((n) => (
-              <a
-                key={n.to}
-                href={n.to}
+              <SectionLink
+                key={n.id}
+                id={n.id}
                 onClick={() => setOpen(false)}
                 className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-secondary"
               >
                 {n.label}
-              </a>
+              </SectionLink>
             ))}
-            <a
-              href="#contact"
+            <SectionLink
+              id="contact"
               onClick={() => setOpen(false)}
               className="mt-2 rounded-full bg-primary px-5 py-3 text-center text-sm font-semibold text-primary-foreground"
             >
               Записатись на огляд
-            </a>
+            </SectionLink>
           </div>
         </div>
       )}

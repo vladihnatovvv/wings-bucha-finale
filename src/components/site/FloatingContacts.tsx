@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ChevronDown, Facebook, Instagram, MessageCircle, Phone } from "lucide-react";
+import { withMockContacts } from "@/lib/mock-contacts";
 import { useSiteContent } from "@/lib/site-content";
 import { hasValue, TikTokIcon } from "@/components/site/SocialLinks";
 
 export function FloatingContacts() {
-  const { contacts } = useSiteContent();
+  const contacts = withMockContacts(useSiteContent().contacts);
   const [open, setOpen] = useState(true);
 
   const items = [

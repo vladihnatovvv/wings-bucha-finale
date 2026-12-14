@@ -17,6 +17,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { Toaster } from "@/components/ui/sonner";
+import { useCompare } from "@/hooks/use-compare";
 import {
   fmtHousePrice,
   fmtHouseSecondaryPrice,
@@ -81,6 +82,7 @@ type Tab = "facade" | "video" | "floor" | "unit";
 
 function HousePage() {
   const { house } = Route.useLoaderData() as { house: House };
+  const compare = useCompare();
   const { houses, houseTypes } = useSiteContent();
   const others = houses.filter((h) => h.id !== house.id).slice(0, 3);
   const [tab, setTab] = useState<Tab>("facade");
@@ -198,6 +200,7 @@ function HousePage() {
                   </Link>
                   <Link
                     to="/compare"
+                    onClick={() => compare.add(house.id)}
                     className="inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                   >
                     <Scale className="h-4 w-4" /> Порівняти

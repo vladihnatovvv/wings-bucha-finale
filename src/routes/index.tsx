@@ -37,6 +37,7 @@ import {
 } from "@/lib/admin-store";
 import { fmtUsd } from "@/lib/houses";
 import { useSiteContent } from "@/lib/site-content";
+import { useHashScroll } from "@/hooks/use-hash-scroll";
 
 const LazyHouseSelector = lazy(() =>
   import("@/components/site/HouseSelector").then(({ HouseSelector }) => ({
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  useHashScroll();
   const { settings } = useSiteContent();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
@@ -152,6 +154,13 @@ function LazyOnView({
     if (visible) return;
     const element = ref.current;
     if (!element) return;
+    // A section that loads during an anchor scroll moves the target, so load
+    // right away for anchor links and shortly after the first paint otherwise.
+    if (window.location.hash) {
+      setVisible(true);
+      return;
+    }
+    const preload = window.setTimeout(() => setVisible(true), 1500);
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -161,7 +170,10 @@ function LazyOnView({
       { rootMargin: "900px 0px" },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(preload);
+      observer.disconnect();
+    };
   }, [visible]);
 
   return (
@@ -934,9 +946,9 @@ function Financing({ content }: { content?: SiteSections["financing"] }) {
                   <motion.div
                     whileHover={{ x: 6 }}
                     transition={{ type: "spring", stiffness: 300 }}
-                    className="flex items-start gap-5 rounded-2xl border border-border bg-card p-5 md:p-6 hover:border-primary/40 transition-colors"
+                    className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40 sm:flex-row sm:gap-5 md:p-6"
                   >
-                    <div className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-animated px-1 text-primary-foreground sm:w-20">
+                    <div className="flex h-16 w-28 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-animated px-1 text-primary-foreground">
                       <div className="whitespace-nowrap text-sm font-bold leading-none sm:text-base">
                         {p.rate}
                       </div>
@@ -1286,7 +1298,7 @@ function Contact({ content }: { content?: SiteSections["contactCta"] }) {
         style={{ animationDelay: "2s" }}
       />
 
-      <div className="container-x relative grid gap-12 py-24 md:grid-cols-[1fr_1.1fr] md:py-32">
+      <div className="container-x relative grid gap-12 py-24 md:py-32 lg:grid-cols-[1fr_1.1fr]">
         <Reveal>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] backdrop-blur">
             <Sparkles className="h-3.5 w-3.5" /> {badge || "Записатись"}

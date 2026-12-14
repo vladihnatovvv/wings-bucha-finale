@@ -23,7 +23,9 @@ import {
   Maximize2,
 } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
-import { fmtHousePrice, fmtHouseSecondaryPrice, readCompare, writeCompare } from "@/lib/houses";
+import { CompareBar } from "@/components/site/CompareBar";
+import { useCompare } from "@/hooks/use-compare";
+import { fmtHousePrice, fmtHouseSecondaryPrice } from "@/lib/houses";
 import { useSiteContent } from "@/lib/site-content";
 
 function iconForType(type: string) {
@@ -36,14 +38,7 @@ export function HouseSelector() {
   const { houses, houseTypes } = useSiteContent();
   const [filter, setFilter] = useState("all");
   const [activeId, setActiveId] = useState(() => houses[0]?.id ?? "");
-  const [compare, setCompare] = useState<string[]>([]);
-
-  useEffect(() => {
-    setCompare(readCompare());
-  }, []);
-  useEffect(() => {
-    writeCompare(compare);
-  }, [compare]);
+  const compare = useCompare();
   const active = houses.find((house) => house.id === activeId) ?? houses[0];
   const filters = useMemo(() => {
     const usedTypes = Array.from(new Set(houses.map((house) => house.type)));
@@ -61,14 +56,6 @@ export function HouseSelector() {
     () => (filter === "all" ? houses : houses.filter((h) => h.type === filter)),
     [filter, houses],
   );
-
-  const toggleCompare = (id: string) => {
-    setCompare((prev) => {
-      if (prev.includes(id)) return prev.filter((p) => p !== id);
-      if (prev.length >= 3) return prev;
-      return [...prev, id];
-    });
-  };
 
   if (!active) return null;
 
@@ -88,18 +75,6 @@ export function HouseSelector() {
           animate={{ x: [0, -30, 20, 0], y: [0, 25, -15, 0], scale: [1, 0.9, 1.05, 1] }}
           transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
         />
-        {/* Floating sparkles */}
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          {[...Array(6)].map((_, i) => (
-            <motion.span
-              key={i}
-              className="absolute h-1.5 w-1.5 rounded-full bg-primary/40"
-              style={{ left: `${10 + i * 15}%`, top: `${20 + (i % 3) * 25}%` }}
-              animate={{ y: [0, -20, 0], opacity: [0.2, 0.8, 0.2] }}
-              transition={{ duration: 4 + i, repeat: Infinity, ease: "easeInOut", delay: i * 0.4 }}
-            />
-          ))}
-        </div>
 
         <div className="container-x relative">
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
@@ -113,34 +88,9 @@ export function HouseSelector() {
                 <span className="text-shimmer">вашого формату</span>
               </h2>
               <p className="mt-4 max-w-xl text-muted-foreground">
-                Фільтруйте формати, порівнюйте до 3 варіантів і обирайте дім, що пасує саме вам.
+                Фільтруйте формати, порівнюйте варіанти та обирайте дім, що пасує саме вам.
               </p>
             </Reveal>
-
-            <AnimatePresence>
-              {compare.length > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, y: 10 }}
-                >
-                  <Link
-                    to="/compare"
-                    className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-foreground px-5 py-3 text-sm font-semibold text-background shadow-soft hover:scale-[1.03] transition-transform"
-                  >
-                    <motion.span
-                      aria-hidden
-                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                      animate={{ x: ["-100%", "200%"] }}
-                      transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
-                    />
-                    <Scale className="relative h-4 w-4" />
-                    <span className="relative">Порівняти ({compare.length})</span>
-                    <ArrowRight className="relative h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
 
           {/* Filters */}
@@ -173,14 +123,14 @@ export function HouseSelector() {
             </div>
           </LayoutGroup>
 
-          <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_1.3fr]">
+          <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             {/* List */}
             <LayoutGroup>
               <motion.div layout className="flex flex-col gap-4">
                 <AnimatePresence mode="popLayout">
                   {visible.map((h) => {
                     const isActive = active.id === h.id;
-                    const inCompare = compare.includes(h.id);
+                    const inCompare = compare.has(h.id);
                     return (
                       <motion.article
                         key={h.id}
@@ -191,7 +141,7 @@ export function HouseSelector() {
                         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                         whileHover={{ y: -4 }}
                         onClick={() => setActiveId(h.id)}
-                        className={`group relative cursor-pointer overflow-hidden rounded-2xl border bg-card p-5 transition-all ${
+                        className={`group relative cursor-pointer overflow-hidden rounded-2xl border bg-card p-4 transition-all sm:p-5 ${
                           isActive
                             ? "border-primary shadow-soft"
                             : "border-border hover:border-primary/40 hover:shadow-soft"
@@ -216,11 +166,11 @@ export function HouseSelector() {
                             />
                           </>
                         )}
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-start gap-3 sm:gap-4">
                           <motion.div
                             whileHover={{ scale: 1.06, rotate: -1 }}
                             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                            className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-secondary"
+                            className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-secondary sm:h-20 sm:w-20"
                           >
                             <img
                               src={h.img}
@@ -241,7 +191,7 @@ export function HouseSelector() {
                             )}
                           </motion.div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                               <h3 className="text-base font-bold leading-snug">{h.name}</h3>
                               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-forest">
                                 <PulseDot />
@@ -256,20 +206,19 @@ export function HouseSelector() {
                                 <Bed className="h-3 w-3" /> {h.beds}
                               </span>
                             </div>
-                            <div className="mt-2 flex items-center justify-between gap-2">
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="text-sm font-bold text-foreground">
                                 {fmtHousePrice(h)}
                               </div>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleCompare(h.id);
+                                  compare.toggle(h.id);
                                 }}
-                                disabled={!inCompare && compare.length >= 3}
                                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all active:scale-95 ${
                                   inCompare
                                     ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-40"
+                                    : "border-border text-muted-foreground hover:border-primary hover:text-primary"
                                 }`}
                               >
                                 {inCompare ? (
@@ -438,13 +387,18 @@ export function HouseSelector() {
                               className="inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                             >
                               <Maximize2 className="h-4 w-4" />
-                              Сторінка будинку
+                              Переглянути деталі
                             </Link>
                             <motion.button
                               whileTap={{ scale: 0.97 }}
-                              onClick={() => toggleCompare(active.id)}
+                              onClick={() => compare.toggle(active.id)}
                               aria-label="Порівняти"
-                              className="inline-flex items-center justify-center gap-2 rounded-full border border-border px-4 py-3.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                              aria-pressed={compare.has(active.id)}
+                              className={`inline-flex items-center justify-center gap-2 rounded-full border px-4 py-3.5 text-sm font-semibold transition-colors ${
+                                compare.has(active.id)
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border text-foreground hover:border-primary hover:text-primary"
+                              }`}
                             >
                               <Scale className="h-4 w-4" />
                             </motion.button>
@@ -459,6 +413,7 @@ export function HouseSelector() {
           </div>
         </div>
       </section>
+      <CompareBar items={compare.items} onClear={compare.clear} />
     </>
   );
 }

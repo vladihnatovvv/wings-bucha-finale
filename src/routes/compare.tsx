@@ -1,20 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Plus, Scale, X } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingContacts } from "@/components/site/FloatingContacts";
 import { Toaster } from "@/components/ui/sonner";
-import {
-  fmtHousePrice,
-  fmtUahAmount,
-  fmtUsd,
-  getHousePriceUah,
-  readCompare,
-  writeCompare,
-  type House,
-} from "@/lib/houses";
+import { fmtHousePrice, fmtUahAmount, fmtUsd, getHousePriceUah, type House } from "@/lib/houses";
+import { useCompare } from "@/hooks/use-compare";
 import { useSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/compare")({
@@ -23,8 +15,7 @@ export const Route = createFileRoute("/compare")({
       { title: "Порівняння будинків — Wings Bucha" },
       {
         name: "description",
-        content:
-          "Порівняйте до 3 форматів житла Wings Bucha поруч: площа, спальні, ціна та особливості.",
+        content: "Порівняйте формати житла Wings Bucha поруч: площа, спальні, ціна та особливості.",
       },
       { property: "og:title", content: "Порівняння будинків — Wings Bucha" },
       {
@@ -49,23 +40,8 @@ const ROWS: { label: string; get: (h: House) => string }[] = [
 
 function ComparePage() {
   const { houses: allHouses } = useSiteContent();
-  const [ids, setIds] = useState<string[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setIds(readCompare().filter((id) => allHouses.some((house) => house.id === id)));
-    setHydrated(true);
-  }, [allHouses]);
-
-  useEffect(() => {
-    if (hydrated) writeCompare(ids);
-  }, [ids, hydrated]);
-
-  const houses = allHouses.filter((h) => ids.includes(h.id));
-  const remaining = allHouses.filter((h) => !ids.includes(h.id));
-
-  const remove = (id: string) => setIds((p) => p.filter((x) => x !== id));
-  const add = (id: string) => setIds((p) => (p.length >= 3 || p.includes(id) ? p : [...p, id]));
+  const { items: houses, hydrated, has, add, remove } = useCompare();
+  const remaining = allHouses.filter((h) => !has(h.id));
 
   return (
     <div className="min-h-screen bg-background overflow-x-clip">
@@ -87,10 +63,10 @@ function ComparePage() {
             <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
               {houses.length === 0
                 ? "Оберіть формати для порівняння"
-                : `Порівнюємо ${houses.length} формат${houses.length === 1 ? "" : "и"}`}
+                : `Порівнюємо ${houses.length} ${pluralFormats(houses.length)}`}
             </h1>
             <p className="max-w-2xl text-muted-foreground">
-              Додавайте до 3 будинків і порівнюйте їх характеристики поруч.
+              Додавайте будинки й порівнюйте їх характеристики поруч.
             </p>
           </div>
 
@@ -109,14 +85,15 @@ function ComparePage() {
               </Link>
             </div>
           ) : (
-            <div className="mt-12 overflow-x-auto">
+            <div className="mt-12 overflow-x-auto pb-2 [--col:150px] [--label:92px] sm:[--col:200px] sm:[--label:160px]">
               <div
-                className="grid min-w-[640px] gap-4"
+                className="grid gap-3"
                 style={{
-                  gridTemplateColumns: `160px repeat(${Math.max(houses.length, 1)}, minmax(200px, 1fr))`,
+                  width: `max(100%, calc(var(--label) + ${houses.length} * (var(--col) + 0.75rem)))`,
+                  gridTemplateColumns: `var(--label) repeat(${Math.max(houses.length, 1)}, minmax(var(--col), 1fr))`,
                 }}
               >
-                <div />
+                <div className="sticky left-0 z-10 bg-background" />
                 {houses.map((h) => (
                   <motion.div
                     key={h.id}
@@ -164,11 +141,18 @@ function ComparePage() {
             </div>
           )}
 
-          {hydrated && houses.length > 0 && houses.length < 3 && remaining.length > 0 && (
+          {hydrated && houses.length > 0 && remaining.length > 0 && (
             <div className="mt-10 rounded-3xl border border-border bg-secondary/40 p-6">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Додати ще
               </div>
+              <button
+                type="button"
+                onClick={() => remaining.forEach((h) => add(h.id))}
+                className="mt-3 text-sm font-semibold text-primary hover:underline"
+              >
+                Додати всі ({remaining.length})
+              </button>
               <div className="mt-4 flex flex-wrap gap-3">
                 {remaining.map((h) => (
                   <button
@@ -208,6 +192,11 @@ function ComparePage() {
   );
 }
 
+function pluralFormats(n: number) {
+  const form = new Intl.PluralRules("uk").select(n);
+  return form === "one" ? "формат" : form === "few" ? "формати" : "форматів";
+}
+
 function CompareRow({ label, values, delay }: { label: string; values: string[]; delay: number }) {
   return (
     <>
@@ -215,7 +204,7 @@ function CompareRow({ label, values, delay }: { label: string; values: string[];
         initial={{ opacity: 0, x: -10 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay }}
-        className="flex items-center text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        className="sticky left-0 z-10 flex items-center bg-background text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs"
       >
         {label}
       </motion.div>

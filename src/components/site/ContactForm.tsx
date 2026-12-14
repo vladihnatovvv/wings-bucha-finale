@@ -61,7 +61,7 @@ export function ContactForm() {
         aria-hidden="true"
         className="absolute left-[-9999px] h-0 w-0 opacity-0"
       />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ім'я" name="name" placeholder="Ваше ім'я" maxLength={80} required />
         <Field
           label="Телефон"
@@ -72,7 +72,7 @@ export function ContactForm() {
           type="tel"
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Email"
           name="email"
@@ -80,13 +80,13 @@ export function ContactForm() {
           placeholder="email@example.com"
           maxLength={120}
         />
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Цікавить
           </label>
           <select
             name="interest"
-            className="h-11 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-primary"
+            className="h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-primary"
           >
             {houseTypes.map((type) => (
               <option key={type.id}>{type.label}</option>
@@ -134,13 +134,13 @@ function Field({
   ...props
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 gap-1.5">
       <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </label>
       <input
         {...props}
-        className="h-11 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-primary"
+        className="h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-primary"
       />
     </div>
   );

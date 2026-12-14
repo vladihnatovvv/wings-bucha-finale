@@ -8,7 +8,10 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // Addresses with #anchor are scrolled by useHashScroll. Restoring a saved
+    // position there would pull the page back to wherever it was on an earlier
+    // visit of the same address.
+    scrollRestoration: ({ location }) => !location.hash,
     defaultPreloadStaleTime: 0,
     defaultNotFoundComponent: () => (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
